@@ -1,0 +1,97 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                 String              @id @default(uuid())
+  email              String              @unique
+  password           String
+  credits            Int                 @default(0)
+  name               String?
+  createdAt          DateTime            @default(now())
+  apiKeys            ApiKey[]
+  conversations      Conversation[]
+  onRampTransactions OnRampTransaction[]
+}
+
+model ApiKey {
+  id            String         @id @default(uuid())
+  key           String         @unique
+  name          String
+  userId        String
+  disabled      Boolean        @default(false)
+  deleted       Boolean        @default(false)
+  user          User           @relation(fields: [userId], references: [id])
+  conversations Conversation[]
+  createdAt     DateTime       @default(now())
+}
+
+model Model {
+  id                    String                 @id @default(uuid())
+  name                  String
+  companyId             String
+  company               Company                @relation(fields: [companyId], references: [id])
+  modelProviderMappings ModelProviderMapping[]
+  createdAt             DateTime               @default(now())
+}
+
+model Company {
+  id        String   @id @default(uuid())
+  name      String
+  website   String
+  models    Model[]
+  createdAt DateTime @default(now())
+}
+
+model Conversation {
+  id              String   @id @default(uuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id])
+  apiKeyId        String
+  apiKey          ApiKey   @relation(fields: [apiKeyId], references: [id])
+  inputTokenCount  Int      @default(0)
+  outputTokenCount Int      @default(0)
+  input           String
+  output          String
+  createdAt       DateTime @default(now())
+}
+
+model Provider {
+  id                    String                 @id @default(uuid())
+  name                  String
+  website               String
+  inputTokenCost        Int
+  outputTokenCost       Int
+  modelProviderMappings ModelProviderMapping[]
+  createdAt             DateTime               @default(now())
+}
+
+model ModelProviderMapping {
+  id         String   @id @default(uuid())
+  modelId    String
+  providerId String
+  model      Model    @relation(fields: [modelId], references: [id])
+  provider   Provider @relation(fields: [providerId], references: [id])
+  createdAt  DateTime @default(now())
+}
+
+model OnRampTransaction {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  amount        Int
+  status        String
+  transactionId String?
+  createdAt     DateTime @default(now())
+}
